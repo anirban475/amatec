@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.11.0' );
+define( 'AMATEC_VERSION', '1.11.1' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
@@ -230,6 +230,90 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 	<?php
 }
 add_action( 'wp_body_open', 'amatec_gtm_body' );
+
+/* ------------------------------------------------------------------
+ * Google Consent Mode v2 (works with the CookieAdmin banner).
+ * Before any choice, Google tags in GTM run in "denied" mode: they send
+ * cookieless pings so visits are still counted, and set no cookies.
+ * After Accept / Customize, storage is granted for the categories chosen.
+ * Reject keeps everything denied. CookieAdmin calls
+ * window.cookieadmin_update_gcm(1) after every choice; returning visitors
+ * are read from the cookieadmin_consent cookie on load.
+ * Must print before the GTM snippet (priority 0 < 1).
+ * ------------------------------------------------------------------ */
+function amatec_consent_mode() {
+	if ( ! AMATEC_GTM_ID ) {
+		return;
+	}
+	?>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500});
+gtag('set','ads_data_redaction',true);
+gtag('set','url_passthrough',true);
+(function(){
+function g(a,k){return a&&(a.accept==='true'||a.accept===true||a[k]==='true'||a[k]===true||a[k]===1)?'granted':'denied';}
+function apply(a){
+ gtag('consent','update',{analytics_storage:g(a,'analytics'),ad_storage:g(a,'marketing'),ad_user_data:g(a,'marketing'),ad_personalization:g(a,'marketing'),functionality_storage:g(a,'functional'),personalization_storage:g(a,'functional')});
+}
+function stored(){
+ try{var m=document.cookie.match(/(?:^|;\s*)cookieadmin_consent=([^;]*)/);if(m){var v=JSON.parse(decodeURIComponent(m[1]));if(v&&typeof v==='object')return v;}}catch(e){}
+ return null;
+}
+var s=stored();if(s){apply(s);}
+window.cookieadmin_update_gcm=function(){
+ var a=(window.cookieadmin_is_consent&&window.cookieadmin_is_consent.action)||stored();
+ if(a){apply(a);}
+};
+})();
+</script>
+	<?php
+}
+add_action( 'wp_head', 'amatec_consent_mode', 0 );
+
+/* ------------------------------------------------------------------
+ * Redirects for old addresses from the pre-rebuild site (permanent 301).
+ * Only runs when WordPress would show a 404.
+ * ------------------------------------------------------------------ */
+function amatec_old_url_redirects() {
+	if ( ! is_404() ) {
+		return;
+	}
+	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' );
+	$map  = array(
+		'news'                          => '/blog/',
+		'blogs'                         => '/blog/',
+		'meet-the-team'                 => '/about/',
+		'amatec-internship'             => '/about/',
+		'services'                      => '/workflow-automation/',
+		'business-process-optimization' => '/workflow-automation/',
+		'tchat'                         => '/t-chat-zoho-extension/',
+		'booking-2'                     => '/contact/',
+	);
+	$target = '';
+	if ( isset( $map[ $path ] ) ) {
+		$target = $map[ $path ];
+	} elseif ( preg_match( '#^case_study(?:/([^/]+))?$#', $path, $m ) ) {
+		$target = '/case-studies/';
+		if ( ! empty( $m[1] ) ) {
+			$found = get_posts( array(
+				'post_type'      => 'amatec_case_study',
+				'name'           => sanitize_title( $m[1] ),
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+			) );
+			if ( $found ) {
+				$target = '/case-studies/' . sanitize_title( $m[1] ) . '/';
+			}
+		}
+	}
+	if ( $target ) {
+		wp_safe_redirect( home_url( $target ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'amatec_old_url_redirects', 1 );
 
 /* ------------------------------------------------------------------
  * Contact form backend — stores every submission as a private
