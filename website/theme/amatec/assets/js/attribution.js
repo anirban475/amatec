@@ -72,9 +72,18 @@
     } catch (e) {}
     return (window.cookieadmin_is_consent && window.cookieadmin_is_consent.action) || null;
   }
+  // Visitors in Europe (EEA, UK, Switzerland) must choose first. The browser time zone is a cautious
+  // stand in for the region: every Europe/ zone, Iceland, the Spanish and Portuguese islands and
+  // Svalbard count as Europe, and an unknown zone counts as Europe too.
+  function consentFirst() {
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    if (!tz) return true;
+    return /^Europe\//.test(tz) || /^(Atlantic\/(Reykjavik|Madeira|Azores|Canary|Faroe)|Arctic\/Longyearbyen)$/.test(tz);
+  }
   function analyticsOk() {
     var a = consentRecord();
-    if (!a) return false;
+    if (!a) return !consentFirst();     // no choice yet: counted outside Europe, waits inside Europe
     return a.accept === 'true' || a.accept === true || a.analytics === 'true' || a.analytics === true || a.analytics === 1;
   }
 

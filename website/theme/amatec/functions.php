@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.12.3' );
+define( 'AMATEC_VERSION', '1.12.4' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
