@@ -1071,15 +1071,15 @@ textarea.cf-field { min-height: 120px; resize: vertical; line-height: 1.5; }
 .cf-select { position: relative; }
 .cf-select select { appearance: none; cursor: pointer; }
 .cf-select select:invalid, .cf-select select option[value=""] { color: var(--fg3); }
-.cf-select i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+.cf-select i, .cf-select svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
   pointer-events: none; color: var(--slate-400); width: 18px; height: 18px; }
 .cf-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
 .cf-privacy { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--fg3); }
-.cf-privacy i { width: 15px; height: 15px; color: var(--slate-400); }
+.cf-privacy i, .cf-privacy svg { width: 15px; height: 15px; color: var(--slate-400); }
 .cf-sent { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 40px 0; }
 .cf-sent .ic { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
   background: var(--success-bg); color: var(--success); }
-.cf-sent .ic i { width: 28px; height: 28px; }
+.cf-sent .ic i, .cf-sent .ic svg { width: 28px; height: 28px; }
 .cf-sent .h3 { font-size: 24px; }
 .cf-sent p { font-size: 15.5px; line-height: 1.55; color: var(--fg2); max-width: 440px; margin: 0; }
 /* The success panel + form set display:flex, which beats the [hidden] UA rule —
