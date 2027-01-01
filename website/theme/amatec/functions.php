@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.12.0' );
+define( 'AMATEC_VERSION', '1.12.1' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
@@ -394,7 +394,7 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 	}
 
 	// Where the visitor came from (channel, campaign, landing page; never personal details).
-	$source = amatec_save_message_source( $post_id, $p['cf_src'] ?? array() );
+	$source = amatec_save_message_source( $post_id, $p['cf_src'] ?? array(), $p['cf_heard'] ?? '' );
 
 	// 2) Alert the admin: n8n webhook → email through Microsoft 365 + Slack DM.
 	$alert = amatec_send_enquiry_alert( array(

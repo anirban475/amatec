@@ -169,13 +169,43 @@ function amatec_send_source( array $rec ) {
  * @param mixed $raw     Raw source from the browser.
  * @return array { summary, clean }
  */
-function amatec_save_message_source( $post_id, $raw ) {
+/**
+ * Choices for the optional "How did you find us?" question. Stored as the label.
+ *
+ * @return array value => label
+ */
+function amatec_heard_options() {
+	return array(
+		'google'      => 'Google search',
+		'ai'          => 'ChatGPT or another AI tool',
+		'zoho'        => 'Zoho Marketplace',
+		'linkedin'    => 'LinkedIn',
+		'upwork'      => 'Upwork or Fiverr',
+		'referral'    => 'Referral or a friend',
+		'other'       => 'Other',
+	);
+}
+
+function amatec_clean_heard( $v ) {
+	$v   = is_string( $v ) ? trim( $v ) : '';
+	$opt = amatec_heard_options();
+	return isset( $opt[ $v ] ) ? $opt[ $v ] : '';
+}
+
+function amatec_save_message_source( $post_id, $raw, $heard = '' ) {
 	$clean   = amatec_clean_source( $raw );
+	$heard   = amatec_clean_heard( $heard );
 	$summary = amatec_source_summary( $clean );
+	if ( '' !== $heard ) {
+		$summary .= ' | They said: ' . $heard;
+	}
 	if ( $post_id && ! is_wp_error( $post_id ) ) {
 		update_post_meta( $post_id, 'cf_source', $summary );
 		update_post_meta( $post_id, 'cf_source_json', wp_json_encode( $clean ) );
-		$status = amatec_send_source( amatec_source_record( 'form', (string) $post_id, $clean ) );
+		if ( '' !== $heard ) {
+			update_post_meta( $post_id, 'cf_heard', $heard );
+		}
+		$status = amatec_send_source( amatec_source_record( 'form', (string) $post_id, $clean, array( 'heard' => $heard ) ) );
 		update_post_meta( $post_id, 'cf_source_sync', $status );
 	}
 	return array( 'summary' => $summary, 'clean' => $clean );
