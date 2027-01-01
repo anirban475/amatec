@@ -460,7 +460,8 @@
       var payload = {
         cf_name: get('cf_name'), cf_email: email, cf_company: get('cf_company'),
         cf_phone: get('cf_phone'), cf_interest: get('cf_interest'),
-        cf_message: message, cf_website: get('cf_website')
+        cf_message: message, cf_website: get('cf_website'),
+        cf_src: window.AmatecAttr ? window.AmatecAttr.payload() : null
       };
       var orig = btn ? btn.innerHTML : '';
       if (btn) { btn.disabled = true; btn.innerHTML = 'Sending…'; }
@@ -473,6 +474,7 @@
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           if (!res.ok) { throw new Error((res.d && res.d.message) || 'send failed'); }
+          if (window.AmatecAttr) window.AmatecAttr.event('generate_lead', { form_name: 'contact' });
           if (sent) {
             form.hidden = true;
             sent.hidden = false;

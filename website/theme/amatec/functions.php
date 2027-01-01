@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.11.1' );
+define( 'AMATEC_VERSION', '1.12.0' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
@@ -20,6 +20,7 @@ require_once get_theme_file_path( 'inc/case-studies.php' );
 require_once get_theme_file_path( 'inc/multi-vendor-sku.php' );
 require_once get_theme_file_path( 'inc/multi-vendor-sku-books.php' );
 require_once get_theme_file_path( 'inc/contact-alerts.php' );
+require_once get_theme_file_path( 'inc/attribution.php' );
 
 /**
  * Bespoke designed pages (each has its own page-{slug}.php template).
@@ -392,6 +393,9 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		update_post_meta( $post_id, 'cf_ip', sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' ) );
 	}
 
+	// Where the visitor came from (channel, campaign, landing page; never personal details).
+	$source = amatec_save_message_source( $post_id, $p['cf_src'] ?? array() );
+
 	// 2) Alert the admin: n8n webhook → email through Microsoft 365 + Slack DM.
 	$alert = amatec_send_enquiry_alert( array(
 		'name'      => $name,
@@ -402,6 +406,7 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		'message'   => $message,
 		'admin_url' => is_wp_error( $post_id ) ? admin_url( 'edit.php?post_type=amatec_message' ) : admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
 		'received'  => current_time( 'Y-m-d H:i' ),
+		'source'    => $source['summary'],
 	) );
 
 	// 3) Email the admin directly as a backup (best effort; often filtered as spoofing).
@@ -415,6 +420,7 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		'Company:    ' . $company,
 		'Phone:      ' . $phone,
 		'Focus area: ' . $interest,
+		'Source:     ' . $source['summary'],
 		'', 'Message:', '--------', $message, '--------', '',
 		'Saved in WP Admin → Contact Messages' . ( is_wp_error( $post_id ) ? '' : ' (#' . $post_id . ')' ) . '.',
 	) );
@@ -550,13 +556,17 @@ function amatec_assets() {
 	// Lucide icons — the design system renders icons via data-lucide.
 	wp_enqueue_script( 'amatec-icons', get_theme_file_uri( 'assets/js/icons.js' ), array(), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
+	// Where visitors came from + the four goals (assets/js/attribution.js, consent aware).
+	wp_enqueue_script( 'amatec-attribution', get_theme_file_uri( 'assets/js/attribution.js' ), array(), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+
 	// Theme interactions (depends on the icons so lucide.createIcons exists).
-	wp_enqueue_script( 'amatec-main', get_theme_file_uri( 'assets/js/amatec.js' ), array( 'amatec-icons' ), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	wp_enqueue_script( 'amatec-main', get_theme_file_uri( 'assets/js/amatec.js' ), array( 'amatec-icons', 'amatec-attribution' ), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
 	// Contact-form endpoint + nonce for the AJAX submit.
-	wp_localize_script( 'amatec-main', 'AMATEC_CF', array(
+	wp_localize_script( 'amatec-attribution', 'AMATEC_CF', array(
 		'url'       => esc_url_raw( rest_url( 'amatec/v1/contact' ) ),
 		'subscribe' => esc_url_raw( rest_url( 'amatec/v1/subscribe' ) ),
+		'booking'   => esc_url_raw( rest_url( 'amatec/v1/booking-source' ) ),
 		'nonce'     => wp_create_nonce( 'wp_rest' ),
 	) );
 }
