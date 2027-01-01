@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.12.2' );
+define( 'AMATEC_VERSION', '1.12.3' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
@@ -234,7 +234,9 @@ add_action( 'wp_body_open', 'amatec_gtm_body' );
 
 /* ------------------------------------------------------------------
  * Google Consent Mode v2 (works with the CookieAdmin banner).
- * Before any choice, Google tags in GTM run in "denied" mode: they send
+ * 1.12.3: visitors outside the EEA, UK and Switzerland start with analytics
+ * granted (ads stay denied); visitors in those regions start denied.
+ * Before a choice in those regions, Google tags in GTM run in "denied" mode: they send
  * cookieless pings so visits are still counted, and set no cookies.
  * After Accept / Customize, storage is granted for the categories chosen.
  * Reject keeps everything denied. CookieAdmin calls
@@ -249,7 +251,8 @@ function amatec_consent_mode() {
 	?>
 <script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500,region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
 gtag('set','ads_data_redaction',true);
 gtag('set','url_passthrough',true);
 (function(){
