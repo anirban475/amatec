@@ -75,6 +75,18 @@ $socials = array(
 						<label class="cf-label" for="cf_message"><?php esc_html_e( 'The process that drains your week', 'amatec' ); ?></label>
 						<textarea class="cf-field" id="cf_message" name="cf_message" placeholder="<?php esc_attr_e( 'e.g. Every new lead from our website gets copied by hand into the CRM, then into a spreadsheet, then someone emails sales…', 'amatec' ); ?>"></textarea>
 					</div>
+					<div>
+						<label class="cf-label" for="cf_heard"><?php esc_html_e( 'How did you find us?', 'amatec' ); ?> <span><?php esc_html_e( '(optional)', 'amatec' ); ?></span></label>
+						<div class="cf-select">
+							<select class="cf-field" id="cf_heard" name="cf_heard">
+								<option value="" selected><?php esc_html_e( 'Choose one…', 'amatec' ); ?></option>
+								<?php foreach ( amatec_heard_options() as $hv => $hl ) : ?>
+									<option value="<?php echo esc_attr( $hv ); ?>"><?php echo esc_html( $hl ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<i data-lucide="chevron-down"></i>
+						</div>
+					</div>
 					<div class="cf-actions">
 						<button class="btn btn-accent" type="submit"><i data-lucide="send"></i> <?php esc_html_e( 'Send message', 'amatec' ); ?></button>
 						<span class="cf-privacy"><i data-lucide="lock"></i><?php esc_html_e( 'Your details stay private. No spam, ever.', 'amatec' ); ?></span>

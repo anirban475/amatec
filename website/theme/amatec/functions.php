@@ -7,7 +7,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'AMATEC_VERSION', '1.10.4' );
+define( 'AMATEC_VERSION', '1.12.2' );
 
 /* ------------------------------------------------------------------
  * Landing-page content (services / industries / solutions).
@@ -18,7 +18,9 @@ require_once get_theme_file_path( 'inc/legal-pages.php' );
 require_once get_theme_file_path( 'inc/aio.php' );
 require_once get_theme_file_path( 'inc/case-studies.php' );
 require_once get_theme_file_path( 'inc/multi-vendor-sku.php' );
+require_once get_theme_file_path( 'inc/multi-vendor-sku-books.php' );
 require_once get_theme_file_path( 'inc/contact-alerts.php' );
+require_once get_theme_file_path( 'inc/attribution.php' );
 
 /**
  * Bespoke designed pages (each has its own page-{slug}.php template).
@@ -45,6 +47,16 @@ function amatec_site_pages() {
 				'desc'    => 'Save each vendor\'s SKU once. Multi Vendor SKU fills it on Zoho Inventory POs and bills and matches vendor bills to your items.',
 				'focuskw' => 'vendor SKU zoho inventory',
 				'ogimage' => 'assets/media/multi-vendor-sku/og-multi-vendor-sku.jpg',
+			),
+		),
+		'multi-vendor-sku-for-zoho-books'      => array(
+			'Multi Vendor SKU for Zoho Books',
+			'Vendor SKUs on POs and Bills in Zoho Books | Amatec',
+			array(
+				'status'  => 'draft',
+				'desc'    => 'Save each vendor\'s SKU once. Multi Vendor SKU fills it on Zoho Books purchase orders and bills and matches vendor bills to your items.',
+				'focuskw' => 'vendor SKU zoho books',
+				'ogimage' => 'assets/media/multi-vendor-sku-books/og-multi-vendor-sku-books.jpg',
 			),
 		),
 		'termsandconditions'                   => array( 'Terms & Conditions', 'Terms & Conditions — Amatec' ),
@@ -105,10 +117,19 @@ function amatec_ensure_lp_pages() {
 	// Bespoke pages (contact, AI, platforms, products, legal) — their layout
 	// comes from page-{slug}.php templates, so only the page row is needed.
 	foreach ( amatec_site_pages() as $slug => $titles ) {
-		if ( get_page_by_path( $slug ) ) {
+		$opts     = isset( $titles[2] ) ? $titles[2] : array();
+		$existing = get_page_by_path( $slug );
+		if ( $existing ) {
+			// A page made by hand or over REST before the theme arrived: give
+			// it the share image when it has none (Yoast's box can't be set
+			// over REST on this site).
+			if ( ! empty( $opts['ogimage'] ) && '' === get_post_meta( $existing->ID, '_yoast_wpseo_opengraph-image', true ) ) {
+				update_post_meta( $existing->ID, '_yoast_wpseo_opengraph-image', get_theme_file_uri( $opts['ogimage'] ) );
+				update_post_meta( $existing->ID, '_yoast_wpseo_twitter-image', get_theme_file_uri( $opts['ogimage'] ) );
+				wp_update_post( array( 'ID' => $existing->ID ) );
+			}
 			continue;
 		}
-		$opts = isset( $titles[2] ) ? $titles[2] : array();
 		// Yoast meta goes in with the insert (meta_input), so the Yoast indexable
 		// is built with it and the head tags are right on the first view.
 		$meta = array( '_yoast_wpseo_title' => $titles[1] );
@@ -212,6 +233,90 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 add_action( 'wp_body_open', 'amatec_gtm_body' );
 
 /* ------------------------------------------------------------------
+ * Google Consent Mode v2 (works with the CookieAdmin banner).
+ * Before any choice, Google tags in GTM run in "denied" mode: they send
+ * cookieless pings so visits are still counted, and set no cookies.
+ * After Accept / Customize, storage is granted for the categories chosen.
+ * Reject keeps everything denied. CookieAdmin calls
+ * window.cookieadmin_update_gcm(1) after every choice; returning visitors
+ * are read from the cookieadmin_consent cookie on load.
+ * Must print before the GTM snippet (priority 0 < 1).
+ * ------------------------------------------------------------------ */
+function amatec_consent_mode() {
+	if ( ! AMATEC_GTM_ID ) {
+		return;
+	}
+	?>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500});
+gtag('set','ads_data_redaction',true);
+gtag('set','url_passthrough',true);
+(function(){
+function g(a,k){return a&&(a.accept==='true'||a.accept===true||a[k]==='true'||a[k]===true||a[k]===1)?'granted':'denied';}
+function apply(a){
+ gtag('consent','update',{analytics_storage:g(a,'analytics'),ad_storage:g(a,'marketing'),ad_user_data:g(a,'marketing'),ad_personalization:g(a,'marketing'),functionality_storage:g(a,'functional'),personalization_storage:g(a,'functional')});
+}
+function stored(){
+ try{var m=document.cookie.match(/(?:^|;\s*)cookieadmin_consent=([^;]*)/);if(m){var v=JSON.parse(decodeURIComponent(m[1]));if(v&&typeof v==='object')return v;}}catch(e){}
+ return null;
+}
+var s=stored();if(s){apply(s);}
+window.cookieadmin_update_gcm=function(){
+ var a=(window.cookieadmin_is_consent&&window.cookieadmin_is_consent.action)||stored();
+ if(a){apply(a);}
+};
+})();
+</script>
+	<?php
+}
+add_action( 'wp_head', 'amatec_consent_mode', 0 );
+
+/* ------------------------------------------------------------------
+ * Redirects for old addresses from the pre-rebuild site (permanent 301).
+ * Only runs when WordPress would show a 404.
+ * ------------------------------------------------------------------ */
+function amatec_old_url_redirects() {
+	if ( ! is_404() ) {
+		return;
+	}
+	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' );
+	$map  = array(
+		'news'                          => '/blog/',
+		'blogs'                         => '/blog/',
+		'meet-the-team'                 => '/about/',
+		'amatec-internship'             => '/about/',
+		'services'                      => '/workflow-automation/',
+		'business-process-optimization' => '/workflow-automation/',
+		'tchat'                         => '/t-chat-zoho-extension/',
+		'booking-2'                     => '/contact/',
+	);
+	$target = '';
+	if ( isset( $map[ $path ] ) ) {
+		$target = $map[ $path ];
+	} elseif ( preg_match( '#^case_study(?:/([^/]+))?$#', $path, $m ) ) {
+		$target = '/case-studies/';
+		if ( ! empty( $m[1] ) ) {
+			$found = get_posts( array(
+				'post_type'      => 'amatec_case_study',
+				'name'           => sanitize_title( $m[1] ),
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+			) );
+			if ( $found ) {
+				$target = '/case-studies/' . sanitize_title( $m[1] ) . '/';
+			}
+		}
+	}
+	if ( $target ) {
+		wp_safe_redirect( home_url( $target ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'amatec_old_url_redirects', 1 );
+
+/* ------------------------------------------------------------------
  * Contact form backend — stores every submission as a private
  * "Contact Message" (WP Admin → Contact Messages), alerts the admin through
  * the n8n webhook (inc/contact-alerts.php: email + Slack DM) and also emails
@@ -288,6 +393,9 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		update_post_meta( $post_id, 'cf_ip', sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' ) );
 	}
 
+	// Where the visitor came from (channel, campaign, landing page; never personal details).
+	$source = amatec_save_message_source( $post_id, $p['cf_src'] ?? array(), $p['cf_heard'] ?? '' );
+
 	// 2) Alert the admin: n8n webhook → email through Microsoft 365 + Slack DM.
 	$alert = amatec_send_enquiry_alert( array(
 		'name'      => $name,
@@ -298,6 +406,7 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		'message'   => $message,
 		'admin_url' => is_wp_error( $post_id ) ? admin_url( 'edit.php?post_type=amatec_message' ) : admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
 		'received'  => current_time( 'Y-m-d H:i' ),
+		'source'    => $source['summary'],
 	) );
 
 	// 3) Email the admin directly as a backup (best effort; often filtered as spoofing).
@@ -311,6 +420,7 @@ function amatec_handle_contact( WP_REST_Request $request ) {
 		'Company:    ' . $company,
 		'Phone:      ' . $phone,
 		'Focus area: ' . $interest,
+		'Source:     ' . $source['summary'],
 		'', 'Message:', '--------', $message, '--------', '',
 		'Saved in WP Admin → Contact Messages' . ( is_wp_error( $post_id ) ? '' : ' (#' . $post_id . ')' ) . '.',
 	) );
@@ -446,13 +556,17 @@ function amatec_assets() {
 	// Lucide icons — the design system renders icons via data-lucide.
 	wp_enqueue_script( 'amatec-icons', get_theme_file_uri( 'assets/js/icons.js' ), array(), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
+	// Where visitors came from + the four goals (assets/js/attribution.js, consent aware).
+	wp_enqueue_script( 'amatec-attribution', get_theme_file_uri( 'assets/js/attribution.js' ), array(), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+
 	// Theme interactions (depends on the icons so lucide.createIcons exists).
-	wp_enqueue_script( 'amatec-main', get_theme_file_uri( 'assets/js/amatec.js' ), array( 'amatec-icons' ), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	wp_enqueue_script( 'amatec-main', get_theme_file_uri( 'assets/js/amatec.js' ), array( 'amatec-icons', 'amatec-attribution' ), AMATEC_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 
 	// Contact-form endpoint + nonce for the AJAX submit.
-	wp_localize_script( 'amatec-main', 'AMATEC_CF', array(
+	wp_localize_script( 'amatec-attribution', 'AMATEC_CF', array(
 		'url'       => esc_url_raw( rest_url( 'amatec/v1/contact' ) ),
 		'subscribe' => esc_url_raw( rest_url( 'amatec/v1/subscribe' ) ),
+		'booking'   => esc_url_raw( rest_url( 'amatec/v1/booking-source' ) ),
 		'nonce'     => wp_create_nonce( 'wp_rest' ),
 	) );
 }
@@ -586,6 +700,9 @@ function amatec_site_menu() {
 				),
 				amatec_page_is_live( 'multi-vendor-sku-for-zoho-inventory' )
 					? array( array( 'label' => 'Multi Vendor SKU for Zoho Inventory', 'icon' => 'tags', 'href' => home_url( '/multi-vendor-sku-for-zoho-inventory/' ) ) )
+					: array(),
+				amatec_page_is_live( 'multi-vendor-sku-for-zoho-books' )
+					? array( array( 'label' => 'Multi Vendor SKU for Zoho Books', 'icon' => 'tags', 'href' => home_url( '/multi-vendor-sku-for-zoho-books/' ) ) )
 					: array()
 			),
 		),
